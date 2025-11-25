@@ -1,34 +1,60 @@
 pipeline {
     agent any
-    environment {
-        DOCKER_IMAGE = 'student-management'
-        DOCKER_TAG = 'latest'
-        DOCKER_REGISTRY = 'docker.io'
-        DOCKER_USERNAME = credentials('rouahadjameur')  // Jenkins secret for Docker username
-        DOCKER_PASSWORD = credentials('7d19ba01-f5a8-40c9-96f1-034f1bb5c5bf')  // Jenkins secret for Docker password
+
+    triggers {
+        githubPush()
     }
+
+    environment {
+        DOCKERHUB_USER = 'rouahadjameur'            // 👉 change to your Docker Hub username
+        IMAGE_NAME = 'devops-mohamed-slimane'    // 👉 change if needed
+    }
+
     stages {
-        stage('Checkout') {
+
+        stage('Git Checkout') {
             steps {
-                // Checkout the code from the SCM (GitHub, GitLab, etc.)
-                checkout scm
+                git branch: 'master', url: 'https://github.com/RouaHadjAmeur/student-management.git'
             }
         }
+
+        stage('Maven Compile') {
+            steps {
+                sh 'mvn compile'
+            }
+        }
+
+        
+
+        stage('Maven Package') {
+            steps {
+                sh 'mvn clean package -DskipTests'
+            }
+        }
+
         stage('Build Docker Image') {
             steps {
-                script {
-                    // Build the Docker image
-                    sh "docker build -t $DOCKER_REGISTRY/$DOCKER_IMAGE:$DOCKER_TAG ."
+                sh """
+                    docker build -t ${DOCKERHUB_USER}/${IMAGE_NAME}:latest .
+                """
+            }
+        }
+
+        stage('Docker Login') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
+                                                 usernameVariable: 'USER',
+                                                 passwordVariable: 'PASS')]) {
+                    sh """
+                        echo "$PASS" | docker login -u "$USER" --password-stdin
+                    """
                 }
             }
         }
-        stage('Push Docker Image') {
+
+        stage('Docker Push') {
             steps {
-                script {
-                    // Login to Docker Hub and push the image
-                    sh "docker login -u $DOCKER_USERNAME -p $DOCKER_PASSWORD"
-                    sh "docker push $DOCKER_REGISTRY/$DOCKER_IMAGE:$DOCKER_TAG"
-                }
+                sh "docker push ${DOCKERHUB_USER}/${IMAGE_NAME}:latest"
             }
         }
     }
