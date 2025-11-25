@@ -4,8 +4,8 @@ pipeline {
         DOCKER_IMAGE = 'student-management'
         DOCKER_TAG = 'latest'
         DOCKER_REGISTRY = 'docker.io'
-        DOCKER_USERNAME = credentials('docker-username')  // Jenkins secret for Docker username
-        DOCKER_PASSWORD = credentials('docker-password')  // Jenkins secret for Docker password
+        DOCKER_USERNAME = credentials('rouahadjameur')  // Jenkins secret for Docker username
+        DOCKER_PASSWORD = credentials('7d19ba01-f5a8-40c9-96f1-034f1bb5c5bf')  // Jenkins secret for Docker password
     }
     stages {
         stage('Checkout') {
